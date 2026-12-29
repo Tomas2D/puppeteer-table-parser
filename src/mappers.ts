@@ -11,8 +11,20 @@ export const asObject =
     );
   };
 
-export const asCsv = (separator: string) => (row: string[]) => {
-  return row.join(separator);
+export const asCsv = (separator: string, newLine: string) => {
+  const escapeCell = (value: string) => {
+    const cell = String(value ?? '');
+    if (
+      /["\r\n]/.test(cell) ||
+      (separator && cell.includes(separator)) ||
+      (newLine && cell.includes(newLine))
+    ) {
+      return `"${cell.replace(/"/g, '""')}"`;
+    }
+    return cell;
+  };
+
+  return (row: string[]) => row.map(escapeCell).join(separator);
 };
 
 export const asArray = () => (row: string[]) => {

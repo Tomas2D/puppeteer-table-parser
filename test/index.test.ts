@@ -679,4 +679,45 @@ describe('Basic parsing', () => {
     `);
   });
 
+  it('Quotes CSV fields containing separators, quotes or line breaks', async () => {
+    await page.setContent(`
+      <table>
+        <thead><tr><th>Name</th><th>Note</th><th>Address</th></tr></thead>
+        <tbody>
+          <tr><td>Widget; large</td><td>says "hi"</td><td>Line 1<br>Line 2</td></tr>
+          <tr><td>Plain</td><td>ok</td><td>Line 3</td></tr>
+        </tbody>
+      </table>
+    `);
+
+    const options = {
+      selector: 'table',
+      allowedColNames: { Name: 'name', Note: 'note', Address: 'address' },
+    };
+
+    expect(await tableParser(page, options)).toBe(
+      'name;note;address\n"Widget; large";"says ""hi""";"Line 1\nLine 2"\nPlain;ok;Line 3',
+    );
+    const rows = await tableParser(page, { ...options, asArray: true, rowValuesAsArray: true });
+    expect(rows[1]).toEqual(['Widget; large', 'says "hi"', 'Line 1\nLine 2']);
+  });
+
+  it('Quotes CSV headers and fields using the configured separators', async () => {
+    await page.setContent(`
+      <table>
+        <thead><tr><th>A</th><th>B</th><th>C</th></tr></thead>
+        <tbody><tr><td>a;b</td><td>c||d</td><td>e&#13;f</td></tr></tbody>
+      </table>
+    `);
+
+    const data = await tableParser(page, {
+      selector: 'table',
+      allowedColNames: { A: 'a,b', B: 'b', C: 'c' },
+      csvSeparator: ',',
+      newLine: '||',
+      cellTextSource: CellTextSource.TEXT_CONTENT,
+    });
+
+    expect(data).toBe('"a,b",b,c||a;b,"c||d","e\rf"');
+  });
 });
