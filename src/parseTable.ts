@@ -156,7 +156,7 @@ export function parseTableFactory(settings: FullParserSettings) {
         )
       : settings.rowValuesAsArray
         ? mappers.asArray()
-        : mappers.asCsv(settings.csvSeparator);
+        : mappers.asCsv(settings.csvSeparator, settings.newLine);
 
     return new PipelineExecutor<string[][], ReturnType<typeof rowOutputMapper>[]>(parsedRows)
       .addMap((row) => row.filter((_, index) => !indexes.excluded.includes(index)))
